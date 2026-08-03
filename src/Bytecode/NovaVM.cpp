@@ -255,7 +255,7 @@ void NovaVM::executeLoop() {
                 double leftVal = std::get<double>(left);
                 double rightVal = std::get<double>(right);
                 bool result = leftVal <= rightVal;
-                            std::cout << "[VM] LTE: " << leftVal << " <= " << rightVal << " = " << result << "\n";
+                           // std::cout << "[VM] LTE: " << leftVal << " <= " << rightVal << " = " << result << "\n";
                             push(result);
                             break;
                         }

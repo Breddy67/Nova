@@ -23,4 +23,4 @@ fun fib(n){
 print("add(5, 3) =", add(5, 3))
 greet("Nova")
 print("factorial(5) =", factorial(5))
-print("Fib(10)=",fib(10))
+print("Fib(5)=",fib(5))
