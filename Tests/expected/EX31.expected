@@ -1,0 +1,11 @@
+=== TEST 31: FUNCTIONS AND SCOPE ===
+5050
+7
+Caught: Undefined variable: secret
+hi
+false
+default
+2
+7 7
+bat
+45150

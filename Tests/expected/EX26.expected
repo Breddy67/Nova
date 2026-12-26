@@ -1,0 +1,18 @@
+=== TEST 26: README EXAMPLES ===
+10 Nova 10 Nova true
+Numbers:, 10, 20, 30!
+medium
+0
+1
+2
+5
+120
+Error: Something went wrong!
+1
+[1, 2, 3]
+Alice
+20
+first
+3
+20
+[1, 2, 3, 4, 5] {name: Alice} stack[10] queue[second] linkedlist[20, 10]

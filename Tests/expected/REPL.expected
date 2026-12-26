@@ -1,0 +1,6 @@
+Nova 2.2 - bytecode VM. Type 'exit' to quit, 'debug' to toggle the bytecode trace.
+=> => ... ... => 10
+=> => => 6 12
+=> {
+=> => => => => 3
+=> 

@@ -1,0 +1,6 @@
+print("before")
+fun f() {
+  throw("boom")
+}
+f()
+print("after")

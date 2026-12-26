@@ -1,0 +1,9 @@
+no
+[10, 2, 30]
+[10, 2, 30] [10]
+index out of bounds
+[1, [...]]
+Type mismatch: 'n' is number, got string
+Type mismatch: 'n' is number, got string
+2
+9007199254740992

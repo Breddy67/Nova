@@ -1,267 +1,107 @@
 #include "Lexer.h"
+#include <cstdlib>
 #include <cctype>
-#include <sstream>
-#include<iostream>
-const std::unordered_map<std::string, TokenType> Lexer::keywords_ = {
-    {"var", TokenType::VAR},
-    {"fun", TokenType::FUN},
-    {"return", TokenType::RETURN},
-    {"if", TokenType::IF},
-    {"else", TokenType::ELSE},
-    {"loop", TokenType::LOOP},
-    {"from", TokenType::FROM},
-    {"to", TokenType::TO},
-    {"print", TokenType::PRINT},
-    {"true", TokenType::BOOL},
-    {"false", TokenType::BOOL},
-    {"null", TokenType::NULL_TYPE},
-    {"and", TokenType::AND},
-    {"or", TokenType::OR},
-    {"not", TokenType::NOT},
-    {"break", TokenType::BREAK},
-    {"continue", TokenType::CONTINUE},
-    {"try", TokenType::TRY},
-    {"catch", TokenType::CATCH},
-    {"throw", TokenType::THROW},
-    {"finally", TokenType::FINALLY},
-    {"in", TokenType::IN},
-    {"step", TokenType::STEP},
-    {"where", TokenType::WHERE},
-    {"debug", TokenType::DEBUG},
-    {"end", TokenType::END},
-    {"sep", TokenType::SEP},
-    {"number", TokenType::NUMBER_TYPE},
-    {"string", TokenType::STRING_TYPE},
-    {"bool", TokenType::BOOL_TYPE},
-    {"null", TokenType::NULL_TYPE},
-    {"bunch", TokenType::BUNCH_TYPE},
-    {"map", TokenType::MAP_TYPE},
-    {"stack", TokenType::STACK_TYPE},
-    {"queue", TokenType::QUEUE_TYPE},
-    {"heap", TokenType::HEAP_TYPE},
-    {"linkedlist", TokenType::LINKEDLIST_TYPE},
-};
+#include <stdexcept>
+#include <unordered_map>
 
-Lexer::Lexer(std::string source)
-    : source_(std::move(source)), pos_(0), line_(1) {}
-
-char Lexer::current() const {
-    return (pos_ < source_.size()) ? source_[pos_] : '\0';
-}
-
-char Lexer::peek(int offset) const {
-    size_t idx = pos_ + offset;
-    return (idx < source_.size()) ? source_[idx] : '\0';
-}
-
-char Lexer::advance() {
-    char ch = source_[pos_++];
-    if (ch == '\n') ++line_;
-    return ch;
+void Lexer::error(const std::string& msg) const {
+    throw std::runtime_error("[Nova SyntaxError line " + std::to_string(line_) + "] " + msg);
 }
 
 std::vector<Token> Lexer::tokenize() {
+    static const std::unordered_map<std::string, TokenType> twoChar = {
+        {"**", TokenType::POWER}, {"==", TokenType::EQEQ}, {"!=", TokenType::NEQ},
+        {"<=", TokenType::LTE},   {">=", TokenType::GTE}};
+    static const std::unordered_map<char, TokenType> oneChar = {
+        {'+', TokenType::PLUS},     {'-', TokenType::MINUS},    {'*', TokenType::STAR},
+        {'/', TokenType::SLASH},    {'%', TokenType::PERCENT},  {'=', TokenType::EQ},
+        {'<', TokenType::LT},       {'>', TokenType::GT},       {'(', TokenType::LPAREN},
+        {')', TokenType::RPAREN},   {'{', TokenType::LBRACE},   {'}', TokenType::RBRACE},
+        {'[', TokenType::LBRACKET}, {']', TokenType::RBRACKET}, {',', TokenType::COMMA},
+        {';', TokenType::SEMICOLON}, {':', TokenType::COLON}};
+
     std::vector<Token> tokens;
-
-    while (current() != '\0') {
-        char ch = current();
-
-        // Skip spaces/tabs
-        if (ch == ' ' || ch == '\t' || ch == '\r') {
-            advance();
-            continue;
-        }
-
-        // Comments
-        if (ch == '#') {
-            while (current() != '\n' && current() != '\0') advance();
-            continue;
-        }
-
-        // Newlines
-        if (ch == '\n') {
+    while (char c = peek()) {
+        if (c == ' ' || c == '\t' || c == '\r') { ++pos_; continue; }
+        if (c == '#') { while (peek() && peek() != '\n') ++pos_; continue; }
+        if (c == '\n') {   // newlines end statements; collapse runs of them into one token
             if (!tokens.empty() && tokens.back().type != TokenType::NEWLINE)
-                tokens.emplace_back(TokenType::NEWLINE, "\n", line_);
-            advance();
+                tokens.push_back({TokenType::NEWLINE, "\\n", 0, line_});
+            ++pos_; ++line_;
             continue;
         }
+        if (std::isdigit(static_cast<unsigned char>(c))) { tokens.push_back(readNumber()); continue; }
+        if (c == '"') { tokens.push_back(readString()); continue; }
+        if (std::isalpha(static_cast<unsigned char>(c)) || c == '_') { tokens.push_back(readWord()); continue; }
 
-        // Numbers
-        if (std::isdigit(ch)) {
-            tokens.push_back(readNumber());
-            continue;
+        std::string two = src_.substr(pos_, 2);
+        if (auto it = twoChar.find(two); it != twoChar.end()) {
+            tokens.push_back({it->second, two, 0, line_});
+            pos_ += 2;
+        } else if (auto it1 = oneChar.find(c); it1 != oneChar.end()) {
+            tokens.push_back({it1->second, std::string(1, c), 0, line_});
+            ++pos_;
+        } else {
+            error(std::string("Unexpected character: '") + c + "'");
         }
-
-        // Strings
-        if (ch == '"') {
-            tokens.push_back(readString());
-            continue;
-        }
-
-        // Identifiers / Keywords
-        if (std::isalpha(ch) || ch == '_') {
-            tokens.push_back(readIdentOrKeyword());
-            continue;
-        }
-
-        // Multi-character operators
-        if (ch == '*' && peek() == '*') {
-            advance(); advance();
-            tokens.emplace_back(TokenType::POWER, "**", line_);
-            continue;
-        }
-        if (ch == '=' && peek() == '=') {
-            advance(); advance();
-            tokens.emplace_back(TokenType::EQEQ, "==", line_);
-            continue;
-        }
-        if (ch == '!' && peek() == '=') {
-            advance(); advance();
-            tokens.emplace_back(TokenType::NEQ, "!=", line_);
-            continue;
-        }
-        if (ch == '<' && peek() == '=') {
-            advance(); advance();
-            tokens.emplace_back(TokenType::LTE, "<=", line_);
-            continue;
-        }
-        if (ch == '>' && peek() == '=') {
-            advance(); advance();
-            tokens.emplace_back(TokenType::GTE, ">=", line_);
-            continue;
-        }
-        if (ch == '.' && peek() == '.') {
-            advance(); advance();
-            tokens.emplace_back(TokenType::COLON, ":", line_);
-            tokens.emplace_back(TokenType::COLON, ":", line_);
-            continue;
-        }
-
-        // Single-character tokens
-        TokenType tt;
-        switch (ch) {
-            case '.': tt = TokenType::DOT; break;
-            case '+': tt = TokenType::PLUS; break;
-            case '-': tt = TokenType::MINUS; break;
-            case '*': tt = TokenType::STAR; break;
-            case '/': tt = TokenType::SLASH; break;
-            case '%': tt = TokenType::PERCENT; break;
-            case '=': tt = TokenType::EQ; break;
-            case '<': tt = TokenType::LT; break;
-            case '>': tt = TokenType::GT; break;
-            case '(': tt = TokenType::LPAREN; break;
-            case ')': tt = TokenType::RPAREN; break;
-            case '{': tt = TokenType::LBRACE; break;
-            case '}': tt = TokenType::RBRACE; break;
-            case ',': tt = TokenType::COMMA; break;
-            case ';': tt = TokenType::SEMICOLON; break;
-            case ':': tt = TokenType::COLON; break;
-            case '[': tt = TokenType::LBRACKET; break;
-            case ']': tt = TokenType::RBRACKET; break;
-            default:
-                throw std::runtime_error(
-                    "[Nova SyntaxError line " + std::to_string(line_) +
-                    "] Unexpected character: '" + ch + "'"
-                );
-        }
-        advance();
-        tokens.emplace_back(tt, std::string(1, ch), line_);
     }
-
-    tokens.emplace_back(TokenType::EOF_, "", line_);
+    tokens.push_back({TokenType::EOF_, "end of file", 0, line_});
     return tokens;
 }
 
 Token Lexer::readNumber() {
-    std::string num;
-    bool hasDot = false;
-
-    while (std::isdigit(current()) || current() == '.') {
-        if (current() == '.') {
-            if (hasDot)
-                throw std::runtime_error(
-                    "[Nova SyntaxError line " + std::to_string(line_) +
-                    "] Invalid number literal"
-                );
-            hasDot = true;
-        }
-        num += advance();
+    size_t start = pos_;
+    while (std::isdigit(static_cast<unsigned char>(peek()))) ++pos_;
+    if (peek() == '.' && std::isdigit(static_cast<unsigned char>(peek(1)))) {
+        ++pos_;
+        while (std::isdigit(static_cast<unsigned char>(peek()))) ++pos_;
     }
-    return Token(TokenType::NUMBER, std::stod(num), line_);
+    std::string text = src_.substr(start, pos_ - start);
+    return {TokenType::NUMBER, text, std::strtod(text.c_str(), nullptr), line_};
 }
 
 Token Lexer::readString() {
-    // Skip the opening quote
-    advance();
-    std::string str;
-    int startLine = line_;
-    int startCol = pos_;
-    
-    while (true) {
-        char ch = current();
-        
-        // End of file
-        if (ch == '\0') {
-            throw std::runtime_error(
-                "[Nova SyntaxError line " + std::to_string(startLine) +
-                "] Unterminated string"
-            );
+    ++pos_;   // opening quote
+    std::string value;
+    while (peek() != '"') {
+        char c = peek();
+        if (c == '\0' || c == '\n') error("Unterminated string");
+        ++pos_;
+        if (c != '\\') { value += c; continue; }
+        switch (char e = peek()) {   // escape sequence
+            case 'n': value += '\n'; break;
+            case 't': value += '\t'; break;
+            case '"': value += '"'; break;
+            case '\\': value += '\\'; break;
+            default: error(std::string("Unknown escape: \\") + e);
         }
-        
-        // End of string
-        if (ch == '"') {
-            advance(); // Skip closing quote
-            //std::cout << "[LEXER] Read string: '" << str << "'\n";
-            return Token(TokenType::STRING, str, startLine);
-        }
-        
-        // Newline in string
-        if (ch == '\n') {
-            line_++;
-            throw std::runtime_error(
-                "[Nova SyntaxError line " + std::to_string(line_) +
-                "] Unterminated string"
-            );
-        }
-        
-        // Escape sequences
-        if (ch == '\\') {
-            advance();
-            char next = current();
-            switch (next) {
-                case 'n': str += '\n'; break;
-                case 't': str += '\t'; break;
-                case '"': str += '"'; break;
-                case '\\': str += '\\'; break;
-                default:
-                    throw std::runtime_error(
-                        "[Nova SyntaxError line " + std::to_string(line_) +
-                        "] Unknown escape: \\" + std::string(1, next)
-                    );
-            }
-            advance();
-        } else {
-            // Regular character
-            str += ch;
-            advance();
-        }
+        ++pos_;
     }
+    ++pos_;   // closing quote
+    return {TokenType::STRING, value, 0, line_};
 }
 
-Token Lexer::readIdentOrKeyword() {
-    std::string word;
-    while (std::isalnum(current()) || current() == '_')
-        word += advance();
+Token Lexer::readWord() {
+    static const std::unordered_map<std::string, TokenType> keywords = {
+        {"var", TokenType::VAR},         {"fun", TokenType::FUN},
+        {"return", TokenType::RETURN},   {"if", TokenType::IF},
+        {"else", TokenType::ELSE},       {"loop", TokenType::LOOP},
+        {"while", TokenType::WHILE},     {"break", TokenType::BREAK},
+        {"continue", TokenType::CONTINUE}, {"print", TokenType::PRINT},
+        {"debug", TokenType::DEBUG},     {"try", TokenType::TRY},
+        {"catch", TokenType::CATCH},     {"throw", TokenType::THROW},
+        {"and", TokenType::AND},         {"or", TokenType::OR},
+        {"not", TokenType::NOT},         {"true", TokenType::BOOL},
+        {"false", TokenType::BOOL},      {"null", TokenType::NULL_TYPE},
+        {"number", TokenType::NUMBER_TYPE}, {"string", TokenType::STRING_TYPE},
+        {"bool", TokenType::BOOL_TYPE},  {"bunch", TokenType::BUNCH_TYPE},
+        {"map", TokenType::MAP_TYPE},    {"stack", TokenType::STACK_TYPE},
+        {"queue", TokenType::QUEUE_TYPE}, {"heap", TokenType::HEAP_TYPE},
+        {"linkedlist", TokenType::LINKEDLIST_TYPE}};
 
-    auto it = keywords_.find(word);
-    if (it != keywords_.end()) {
-        TokenType tt = it->second;
-        if (tt == TokenType::BOOL)
-            return Token(TokenType::BOOL, word == "true", line_);
-        if (tt == TokenType::NULLVAL)
-            return Token(TokenType::NULLVAL, word, line_);
-        return Token(tt, word, line_);
-    }
-
-    return Token(TokenType::IDENT, word, line_);
+    size_t start = pos_;
+    while (std::isalnum(static_cast<unsigned char>(peek())) || peek() == '_') ++pos_;
+    std::string word = src_.substr(start, pos_ - start);
+    auto it = keywords.find(word);
+    return {it == keywords.end() ? TokenType::IDENT : it->second, word, 0, line_};
 }

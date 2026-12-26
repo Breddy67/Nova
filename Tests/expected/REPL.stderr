@@ -1,0 +1,2 @@
+[ERROR] [Nova RuntimeError line 1] Undefined variable: undefined_name
+[ERROR] [Nova RuntimeError line 1] f expects 2 argument(s), got 1

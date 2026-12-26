@@ -1,0 +1,9 @@
+
+=== TEST 5: Variables ===
+x = 10
+name = Nova
+flag = true
+value = null
+x + y = 30
+x * y = 200
+x after reassignment = 100

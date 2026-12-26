@@ -1,0 +1,73 @@
+print("=== TEST 26: README EXAMPLES ===")
+# Variables
+var x = 10
+var name = "Nova"
+number y = 10
+string label = "Nova"
+bool flag = true
+print(x, name, y, label, flag)
+
+# Print with sep and end
+print("Numbers:", 10, 20, 30, sep=", ", end="!\n")
+debug("Variable x =", x)
+
+# Control flow
+if (x > 10) {
+    print("big")
+} else if (x > 5) {
+    print("medium")
+} else {
+    print("small")
+}
+loop (i = 0; i < 3; i = i + 1) {
+    print(i)
+}
+
+# Functions, including a one-line if body
+fun add(a, b) {
+    return a + b
+}
+fun factorial(n) {
+    if (n <= 1) return 1
+    return n * factorial(n - 1)
+}
+print(add(2, 3))
+print(factorial(5))
+
+# Error handling
+try {
+    throw("Something went wrong!")
+} catch (err) {
+    print("Error:", err)
+}
+
+# Data structures, built with constructor calls
+var list = {1, 2, 3, 4}
+bunch_push(list, 5)
+print(list[0])
+print(list[0:3])
+
+var user = map()
+map_set(user, "name", "Alice")
+print(map_get(user, "name"))
+
+var s = stack()
+stack_push(s, 10)
+stack_push(s, 20)
+print(stack_pop(s))
+
+var q = queue()
+queue_enqueue(q, "first")
+queue_enqueue(q, "second")
+print(queue_dequeue(q))
+
+var h = heap()
+heap_push(h, 5)
+heap_push(h, 3)
+print(heap_pop(h))
+
+var ll = linkedlist()
+ll_push_back(ll, 10)
+ll_push_front(ll, 20)
+print(ll_get(ll, 0))
+print(list, user, s, q, ll)

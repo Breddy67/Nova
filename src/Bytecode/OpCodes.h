@@ -1,108 +1,43 @@
 #pragma once
+// Instruction set. Operands follow the opcode byte, little-endian:
+//   u16 = constant or function index, u24 = jump target, u8 = small count/flag.
+// The X-macro keeps the enum and the names used by --debug traces in sync.
 #include <cstdint>
 
-enum class OpCode : uint8_t {
-    // ── Stack Operations ──────────────────────────────────────────────
-    PUSH,           // Push constant to stack
-    POP,            // Pop from stack
-    
-    // ── Arithmetic ────────────────────────────────────────────────────
-    ADD,            // a + b
-    SUB,            // a - b
-    MUL,            // a * b
-    DIV,            // a / b
-    MOD,            // a % b
-    POW,            // a ** b
-    NEGATE,         // -a
-    
-    // ── Comparison ───────────────────────────────────────────────────
-    EQ,             // a == b
-    NEQ,            // a != b
-    LT,             // a < b
-    GT,             // a > b
-    LTE,            // a <= b
-    GTE,            // a >= b
-    
-    // ── Logical ──────────────────────────────────────────────────────
-    AND,            // a and b
-    OR,             // a or b
-    NOT,            // not a
-    
-    // ── Variables ────────────────────────────────────────────────────
-    LOAD,           // Load variable
-    STORE,          // Store variable
-    DEFINE,         // Define new variable
-    
-    // ── Control Flow ─────────────────────────────────────────────────
-    JUMP,           // Unconditional jump
-    JUMP_IF,        // Jump if truthy
-    JUMP_IF_NOT,    // Jump if falsy
-    
-    // ── Functions ────────────────────────────────────────────────────
-    FUN_DECL,
-    CALL,           // Call function
-    RETURN,         // Return from function
-    
-    // ── Bunch (Vector) ──────────────────────────────────────────────
-    BUNCH_INIT,     // Create empty bunch
-    BUNCH_PUSH,     // bunch.push(value)
-    BUNCH_POP,      // bunch.pop()
-    BUNCH_GET,      // bunch[index]
-    BUNCH_SIZE,     // bunch.size()
-    BUNCH_EMPTY,    // bunch.empty()
-    // ── String ─────────────────────────────────────────────────────────
-    STRING_INIT,    // Create empty string
-    STRING_SET,     // string = value
-    STRING_GET,     // string[index]
-    STRING_SIZE,    // string.size()
-    SLICE,
-    
-    // ── Func (Map) ───────────────────────────────────────────────────
-    MAP_INIT,      // Create empty func
-    MAP_SET,       // func[key] = value
-    MAP_GET,       // func[key]
-    MAP_HAS,       // func.has(key)
-    MAP_SIZE,      // func.size()
-    MAP_KEYS,       //func.keys()
-    // ── Stack ────────────────────────────────────────────────────────
-    STACK_INIT,     // Create empty stack
-    STACK_PUSH,     // stack.push(value)
-    STACK_POP,      // stack.pop()
-    STACK_TOP,      // stack.top()
-    STACK_SIZE,     // stack.size()
-    
-    // ── Queue ────────────────────────────────────────────────────────
-    QUEUE_INIT,     // Create empty queue
-    QUEUE_ENQUEUE,  // queue.enqueue(value)
-    QUEUE_DEQUEUE,  // queue.dequeue()
-    QUEUE_FRONT,    // queue.front()
-    QUEUE_SIZE,     // queue.size()
-    
-    // ── Heap ─────────────────────────────────────────────────────────
-    HEAP_INIT,      // Create empty heap
-    HEAP_PUSH,      // heap.push(value)
-    HEAP_POP,       // heap.pop()
-    HEAP_TOP,       // heap.top()
-    HEAP_SIZE,      // heap.size()
-    
-    // ── LinkedList ───────────────────────────────────────────────────
-    LIST_INIT,      // Create empty linkedlist
-    LIST_PUSH_FRONT,// list.push_front(value)
-    LIST_PUSH_BACK, // list.push_back(value)
-    LIST_POP_FRONT, // list.pop_front()
-    LIST_POP_BACK,  // list.pop_back()
-    LIST_GET,       // list[index]
-    LIST_SIZE,      // list.size()
+#define NOVA_OPCODES(X)                                                        \
+    X(CONST)        /* u16 constant: push constants[i]                     */  \
+    X(POP)          /* discard top of stack                                */  \
+    X(DUP)          /* duplicate top of stack                              */  \
+    X(ADD) X(SUB) X(MUL) X(DIV) X(MOD) X(POW) X(NEGATE) X(NOT)                 \
+    X(EQ) X(NEQ) X(LT) X(GT) X(LTE) X(GTE)                                     \
+    X(LOAD)         /* u16 name: push variable                             */  \
+    X(STORE)        /* u16 name: assign top of stack, keep it              */  \
+    X(DEFINE)       /* u16 name, u16 type: pop into a new variable         */  \
+    X(JUMP)         /* u24 target                                          */  \
+    X(JUMP_IF)      /* u24 target: pop, jump if truthy                     */  \
+    X(JUMP_IF_NOT)  /* u24 target: pop, jump if falsy                      */  \
+    X(CALL)         /* u16 function, u8 argc                               */  \
+    X(RETURN)       /* pop return value, leave the frame, push it back     */  \
+    X(BUILTIN)      /* u8 builtin id, u8 argc                              */  \
+    X(INDEX)        /* object, index -> item                               */  \
+    X(SLICE)        /* object, start, end, step -> slice                   */  \
+    X(PRINT)        /* u8 argc, u8 isDebug; stack: args..., sep, end       */  \
+    X(THROW)        /* pop value, unwind to the nearest catch              */  \
+    X(TRY_START)    /* u24 catch address: install a handler                */  \
+    X(TRY_END)      /* remove the innermost handler                        */  \
+    X(HALT)
 
-    // ── I/O ──────────────────────────────────────────────────────────
-    PRINT,          // print()
-    
-    // ── Error Handling ──────────────────────────────────────────────
-    THROW,          // throw error
-    TRY_START,      // Start try block
-    TRY_END,        // End try block
-    CATCH_START,    // Start catch block
-    
-    // ── Termination ──────────────────────────────────────────────────
-    HALT            // Stop execution
+enum class OpCode : uint8_t {
+#define X(name) name,
+    NOVA_OPCODES(X)
+#undef X
 };
+
+inline const char* opName(OpCode op) {
+    static const char* names[] = {
+#define X(name) #name,
+        NOVA_OPCODES(X)
+#undef X
+    };
+    return names[static_cast<int>(op)];
+}

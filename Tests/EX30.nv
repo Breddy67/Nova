@@ -1,0 +1,12 @@
+print("=== TEST 30: PYTHON-STYLE SLICING ===")
+bunch b = {0, 1, 2, 3, 4, 5}
+print(b[-1])
+print(b[1:-1])
+print(b[::-1])
+print(b[::-2])
+print(b[-3:])
+print(b[4:1:-1])
+string s = "Nova!"
+print(s[-1])
+print(s[::-1])
+print(s[1:3])

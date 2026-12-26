@@ -1,0 +1,25 @@
+print("=== TEST 27: STATIC AND DYNAMIC TYPING ===")
+var d = 10
+d = "now a string"
+print(d)
+d = {1, 2}
+print(d)
+
+number n = 5
+try {
+    n = "five"
+} catch (err) {
+    print("Caught:", err)
+}
+print(n)
+
+try {
+    string s = 42
+} catch (err) {
+    print("Caught:", err)
+}
+
+var mixed = 1
+number mixed = 2
+mixed = 3
+print(mixed)

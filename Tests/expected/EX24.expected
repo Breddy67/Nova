@@ -1,0 +1,40 @@
+
+=== TEST 24: TRY/CATCH/THROW ===
+
+--- Test 1: Basic Throw/Catch ---
+Inside try block
+Caught error: This is a test error!
+After try/catch
+
+--- Test 2: No Error ---
+No error here
+x = 42
+After try/catch with no error
+
+--- Test 3: Different Error Messages ---
+Throwing a numeric error
+Caught number: 100
+Throwing a string error
+Caught string: String error message
+Throwing a boolean error
+Caught boolean: true
+
+--- Test 4: Division with Error Checking ---
+10 / 2 = 5
+Error: Cannot divide by zero!
+
+--- Test 5: Nested Try/Catch ---
+Outer try block
+  Inner try block
+  Inner caught: Inner error
+Back to outer try
+After nested try/catch
+Processing:  Hello
+
+--- Test 7: Multiple Throws ---
+Testing 50...
+Result: 100
+Testing -5...
+Caught: Negative value!
+
+=== TRY/CATCH TESTS COMPLETE ===

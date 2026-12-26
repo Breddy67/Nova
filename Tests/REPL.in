@@ -1,0 +1,15 @@
+var x = 5
+fun double(n) {
+    return n * 2
+}
+print(double(x))
+print(undefined_name)
+x = x + 1
+print(x, double(x))
+print("{")
+fun f(a) { return a }
+fun g() { return f(1) }
+fun f(a, b) { return a + b }
+g()
+print(f(1, 2))
+exit

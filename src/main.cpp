@@ -1,140 +1,32 @@
+// Nova entry point: run a file, or start the REPL.
+#include "Bytecode/BytecodeCompiler.h"
+#include "Bytecode/NovaVM.h"
 #include "Lexer.h"
 #include "Parser.h"
-#include "bytecode/BytecodeCompiler.h"
-#include "bytecode/NovaVM.h"
-#include <iostream>
 #include <fstream>
+#include <iostream>
 #include <sstream>
-bool runSource(const std::string& source, NovaVM& vm, bool debug = false) {
+
+namespace {
+// True while the source has more '{' than '}' tokens, so the REPL reads another line.
+// Counting tokens, not characters, ignores braces inside strings and comments.
+bool blockOpen(const std::string& source) {
     try {
-        Lexer lexer(source);
-        auto tokens = lexer.tokenize();
-        
-        Parser parser(std::move(tokens));
-        auto program = parser.parse();
-        
-        BytecodeCompiler compiler;
-        auto bytecode = compiler.compile(*program);
-        
-        // ── BYTECODE DUMP ──────────────────────────────────────────────────────
-        // std::cout << "\n========== BYTECODE DUMP ==========\n";
-        // std::cout << "Size: " << bytecode.code.size() << " bytes\n";
-        
-        // Opcode names for debugging
-        auto opName = [](uint8_t op) -> std::string {
-        switch(op) {
-            case 0: return "PUSH";
-            case 1: return "POP";
-            case 2: return "ADD";
-            case 3: return "SUB";
-            case 4: return "MUL";
-            case 5: return "DIV";
-            case 6: return "MOD";
-            case 7: return "POW";
-            case 8: return "NEGATE";
-            case 9: return "EQ";
-            case 10: return "NEQ";
-            case 11: return "LT";
-            case 12: return "GT";
-            case 13: return "LTE";
-            case 14: return "GTE";
-            case 15: return "AND";
-            case 16: return "OR";
-            case 17: return "NOT";
-            case 18: return "LOAD";
-            case 19: return "STORE";
-            case 20: return "DEFINE";
-            case 21: return "JUMP";
-            case 22: return "JUMP_IF";
-            case 23: return "JUMP_IF_NOT";
-            case 24: return "CALL";
-            case 25: return "RETURN";
-            case 26: return "FUN_DECL";
-            case 27: return "BUNCH_INIT";
-            case 28: return "BUNCH_PUSH";
-            case 29: return "BUNCH_POP";
-            case 30: return "BUNCH_GET";
-            case 31: return "BUNCH_SIZE";
-            case 32: return "BUNCH_EMPTY";
-            case 33: return "STRING_INIT";
-            case 34: return "STRING_SET";
-            case 35: return "STRING_GET";
-            case 36: return "STRING_SIZE";
-            case 37: return "SLICE";
-            case 38: return "MAP_INIT";
-            case 39: return "MAP_SET";
-            case 40: return "MAP_GET";
-            case 41: return "MAP_HAS";
-            case 42: return "MAP_SIZE";
-            case 43: return "MAP_KEYS";
-            case 44: return "STACK_INIT";
-            case 45: return "STACK_PUSH";
-            case 46: return "STACK_POP";
-            case 47: return "STACK_TOP";
-            case 48: return "STACK_SIZE";
-            case 49: return "QUEUE_INIT";
-            case 50: return "QUEUE_ENQUEUE";
-            case 51: return "QUEUE_DEQUEUE";
-            case 52: return "QUEUE_FRONT";
-            case 53: return "QUEUE_SIZE";
-            case 54: return "HEAP_INIT";
-            case 55: return "HEAP_PUSH";
-            case 56: return "HEAP_POP";
-            case 57: return "HEAP_TOP";
-            case 58: return "HEAP_SIZE";
-            case 59: return "LIST_INIT";
-            case 60: return "LIST_PUSH_FRONT";
-            case 61: return "LIST_PUSH_BACK";
-            case 62: return "LIST_POP_FRONT";
-            case 63: return "LIST_POP_BACK";
-            case 64: return "LIST_GET";
-            case 65: return "LIST_SIZE";
-            case 66: return "PRINT";     
-            case 67: return "THROW";
-            case 68: return "TRY_START";
-            case 69: return "TRY_END";
-            case 70: return "CATCH_START";
-            case 71: return "HALT";      
-            default: return "UNKNOWN(" + std::to_string(op) + ")";
-        }
-};
-        
-        // for (size_t i = 0; i < bytecode.code.size(); ++i) {
-        //     uint8_t op = bytecode.code[i];
-        //     std::cout << "  " << i << ": " << (int)op << " (" << opName(op) << ")";
-            
-        //     // Show jump targets
-        //     if (op == 21 || op == 22 || op == 23) {
-        //         if (i + 3 < bytecode.code.size()) {
-        //             size_t target = bytecode.code[i+1] | (bytecode.code[i+2] << 8) | (bytecode.code[i+3] << 16);
-        //             std::cout << " -> " << target;
-        //         }
-        //     }
-        //     std::cout << "\n";
-        // }
-        
-        // std::cout << "\n[CONSTANTS]\n";
-        // for (size_t i = 0; i < bytecode.constants.size(); ++i) {
-        //     std::cout << "  " << i << ": ";
-        //     if (bytecode.constants[i].type == BytecodeValue::NUMBER)
-        //         std::cout << bytecode.constants[i].numVal;
-        //     else if (bytecode.constants[i].type == BytecodeValue::STRING)
-        //         std::cout << "\"" << bytecode.constants[i].strVal << "\"";
-        //     else if (bytecode.constants[i].type == BytecodeValue::BOOL)
-        //         std::cout << (bytecode.constants[i].boolVal ? "true" : "false");
-        //     else
-        //         std::cout << "?";
-        //     std::cout << "\n";
-        // }
-        //std::cout << "====================================\n\n";
-        // ──────────────────────────────────────────────────────────────────────
-        // std::cout << "\n[DEBUG] Bytecode size: " << bytecode.code.size() << "\n";
-        // for (size_t i = 0; i < bytecode.code.size(); ++i) {
-        //     std::cout << "  " << i << ": " << (int)bytecode.code[i] << "\n";
-        // }
-        vm.setDebug(debug);
-        vm.run(bytecode);
-        
+        long depth = 0;
+        for (const Token& t : Lexer(source).tokenize())
+            depth += (t.type == TokenType::LBRACE) - (t.type == TokenType::RBRACE);
+        return depth > 0;
+    } catch (const std::exception&) {
+        return false;   // a lexer error: stop reading and let runSource report it
+    }
+}
+
+// Source -> tokens -> AST -> bytecode (appended to the compiler's program) -> run.
+bool runSource(const std::string& source, BytecodeCompiler& compiler, NovaVM& vm) {
+    try {
+        auto ast = Parser(Lexer(source).tokenize()).parse();
+        size_t start = compiler.compile(*ast);
+        vm.run(compiler.program(), start);
         return true;
     } catch (const std::exception& e) {
         std::cerr << "[ERROR] " << e.what() << "\n";
@@ -142,92 +34,48 @@ bool runSource(const std::string& source, NovaVM& vm, bool debug = false) {
     }
 }
 
-void repl() {
-    std::cout << "============================================================\n";
-    std::cout << "              Nova 2.1 - Bytecode VM Edition\n";
-    std::cout << "        Python-inspired syntax | C++ Powered VM\n";
-    std::cout << "============================================================\n";
-    std::cout << "Type 'exit' to quit, 'debug' to toggle debug mode\n\n";
-
-    NovaVM vm;  // ← CREATE ONCE, REUSE
-    bool debug = false;
-
-    while (true) {
-        std::cout << "=> ";
-        std::string line;
-        if (!std::getline(std::cin, line)) break;
-
-        if (line == "exit" || line == "quit") {
-            std::cout << "Goodbye!\n";
-            break;
-        }
+void repl(bool debug) {
+    std::cout << "Nova 2.2 - bytecode VM. Type 'exit' to quit, 'debug' to toggle the bytecode trace.\n";
+    BytecodeCompiler compiler;   // kept across lines: earlier functions stay callable
+    NovaVM vm;                   // kept across lines: earlier variables stay defined
+    vm.setDebug(debug);
+    std::string line;
+    while (std::cout << "=> " && std::getline(std::cin, line)) {
+        if (line == "exit" || line == "quit") break;
         if (line == "debug") {
             debug = !debug;
+            vm.setDebug(debug);
             std::cout << "Debug mode: " << (debug ? "ON" : "OFF") << "\n";
             continue;
         }
-        if (line.empty()) continue;
-
+        // Keep reading while braces are open, so blocks can span lines.
         std::string source = line;
-        int depth = 0;
-        for (char c : line) {
-            if (c == '{') ++depth;
-            if (c == '}') --depth;
-        }
-
-        while (depth > 0) {
-            std::cout << "... ";
-            std::string cont;
-            if (!std::getline(std::cin, cont)) break;
-            source += "\n" + cont;
-            for (char c : cont) {
-                if (c == '{') ++depth;
-                if (c == '}') --depth;
-            }
-        }
-
-        runSource(source, vm, debug);
+        while (blockOpen(source) && std::cout << "... " && std::getline(std::cin, line)) source += "\n" + line;
+        runSource(source, compiler, vm);
     }
 }
-
-int runFile(const std::string& path, bool debug = false) {
-    std::ifstream file(path);
-    if (!file.is_open()) {
-        std::cerr << "[ERROR] Cannot open file: " << path << "\n";
-        return 1;
-    }
-    std::ostringstream ss;
-    ss << file.rdbuf();
-
-    NovaVM vm;
-    return runSource(ss.str(), vm, debug) ? 0 : 1;
-}
+}  // namespace
 
 int main(int argc, char* argv[]) {
-    bool debug = false;
-    
-    if (argc == 1) {
-        repl();
+    bool debug = argc > 1 && std::string(argv[1]) == "--debug";
+    int fileArg = debug ? 2 : 1;
+    if (argc > fileArg + 1) {
+        std::cerr << "Usage: nova [--debug] [file.nv]\n";
+        return 1;
+    }
+    if (argc == fileArg) {
+        repl(debug);
         return 0;
     }
-    
-    if (argc >= 2) {
-        std::string arg1 = argv[1];
-        if (arg1 == "--debug") {
-            debug = true;
-            if (argc == 2) {
-                repl();
-                return 0;
-            }
-            return runFile(argv[2], debug);
-        }
-        return runFile(argv[1], debug);
+    std::ifstream file(argv[fileArg]);
+    if (!file) {
+        std::cerr << "[ERROR] Cannot open file: " << argv[fileArg] << "\n";
+        return 1;
     }
-    
-    std::cerr << "Usage: nova [--debug] [file.nv]\n";
-    std::cerr << "       nova                 (REPL mode)\n";
-    std::cerr << "       nova --debug         (REPL with debug)\n";
-    std::cerr << "       nova file.nv         (Run file)\n";
-    std::cerr << "       nova --debug file.nv (Run file with debug)\n";
-    return 1;
+    std::stringstream ss;
+    ss << file.rdbuf();
+    BytecodeCompiler compiler;
+    NovaVM vm;
+    vm.setDebug(debug);
+    return runSource(ss.str(), compiler, vm) ? 0 : 1;
 }

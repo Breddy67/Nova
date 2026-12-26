@@ -1,72 +1,43 @@
 #pragma once
 #include <string>
 #include <vector>
-#include <unordered_map>
-#include <stdexcept>
 
 enum class TokenType {
-    // Literals
-    NUMBER, STRING, BOOL, NULLVAL,
-    // Identifiers & Keywords
-    IDENT,
-    VAR, FUN, RETURN, IF, ELSE, LOOP, WHILE, FROM, TO, PRINT,
-    AND, OR, NOT,
-    // Arithmetic
+    NUMBER, STRING, BOOL, IDENT,
+    // keywords
+    VAR, FUN, RETURN, IF, ELSE, LOOP, WHILE, BREAK, CONTINUE,
+    PRINT, DEBUG, TRY, CATCH, THROW, AND, OR, NOT,
+    // type keywords; NULL_TYPE doubles as the `null` literal
+    NUMBER_TYPE, STRING_TYPE, BOOL_TYPE, NULL_TYPE,
+    BUNCH_TYPE, MAP_TYPE, STACK_TYPE, QUEUE_TYPE, HEAP_TYPE, LINKEDLIST_TYPE,
+    // operators
     PLUS, MINUS, STAR, SLASH, PERCENT, POWER,
-    // Comparison
-    EQEQ, NEQ, LT, GT, LTE, GTE,
-    // Assignment
-    EQ,
-    // Delimiters
-    LPAREN, RPAREN, LBRACE, RBRACE, COMMA,DOT,
-    // Control
+    EQEQ, NEQ, LT, GT, LTE, GTE, EQ,
+    // delimiters
+    LPAREN, RPAREN, LBRACE, RBRACE, LBRACKET, RBRACKET, COMMA, SEMICOLON, COLON,
     NEWLINE, EOF_,
-    //Data Strctures and Loops
-    BREAK, CONTINUE, TRY, CATCH, THROW, FINALLY,
-    SEMICOLON, COLON, LBRACKET, RBRACKET,
-    END, SEP, DEBUG, IN, STEP, WHERE,  
-    NUMBER_TYPE,    // "number"
-    STRING_TYPE,    // "string"  
-    BOOL_TYPE,      // "bool"
-    NULL_TYPE,      // "null"
-    BUNCH_TYPE,     // "bunch"
-    MAP_TYPE,      // "Hashmap"
-    STACK_TYPE,     // "stack"
-    QUEUE_TYPE,     // "queue"
-    HEAP_TYPE,      // "heap"
-    LINKEDLIST_TYPE,// "linkedlist"
 };
 
 struct Token {
     TokenType type;
-    std::string lexeme;
-    double numVal;
-    bool boolVal;
+    std::string lexeme;   // source text; for STRING, the decoded contents
+    double number = 0;    // value of a NUMBER token
     int line;
-    
-    Token(TokenType t, std::string lex, int ln)
-        : type(t), lexeme(std::move(lex)), numVal(0), boolVal(false), line(ln) {}
-    Token(TokenType t, double num, int ln)
-        : type(t), lexeme(""), numVal(num), boolVal(false), line(ln) {}
-    Token(TokenType t, bool b, int ln)
-        : type(t), lexeme(""), numVal(0), boolVal(b), line(ln) {}
 };
 
 class Lexer {
 public:
-    explicit Lexer(std::string source);
+    explicit Lexer(std::string source) : src_(std::move(source)) {}
     std::vector<Token> tokenize();
 
 private:
-    std::string source_;
-    size_t pos_;
-    int line_;
-    static const std::unordered_map<std::string, TokenType> keywords_;
-    
-    char current() const;
-    char peek(int offset = 1) const;
-    char advance();
+    std::string src_;
+    size_t pos_ = 0;
+    int line_ = 1;
+
+    char peek(size_t ahead = 0) const { return pos_ + ahead < src_.size() ? src_[pos_ + ahead] : '\0'; }
+    [[noreturn]] void error(const std::string& msg) const;
     Token readNumber();
     Token readString();
-    Token readIdentOrKeyword();
+    Token readWord();
 };

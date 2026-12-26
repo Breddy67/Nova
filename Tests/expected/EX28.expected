@@ -1,0 +1,14 @@
+=== TEST 28: WHILE, BREAK, CONTINUE ===
+while 1
+while 3
+while 5
+while 7
+loop 0
+loop 1
+loop 3
+loop 4
+k = 3
+try 0
+try 1
+Caught: after the loop
+19999900000

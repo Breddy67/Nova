@@ -1,0 +1,53 @@
+print("=== TEST 29: RUNTIME ERRORS ARE CATCHABLE ===")
+try {
+    print(10 / 0)
+} catch (err) {
+    print("Caught:", err)
+}
+try {
+    bunch b = {1, 2, 3}
+    print(b[10])
+} catch (err) {
+    print("Caught:", err)
+}
+try {
+    print(missing)
+} catch (err) {
+    print("Caught:", err)
+}
+try {
+    print(1 + {1})
+} catch (err) {
+    print("Caught:", err)
+}
+
+# a throw deep in calls unwinds the frames back to the catch
+fun inner(n) {
+    if (n == 0) throw("bottom reached")
+    return inner(n - 1)
+}
+fun outer() {
+    var local = "outer local"
+    try {
+        inner(5)
+    } catch (err) {
+        print("Caught:", err, "|", local)
+    }
+    return "outer done"
+}
+print(outer())
+
+# a return from inside try removes that try's handler
+fun early() {
+    try {
+        return "returned"
+    } catch (err) {
+        print("stale handler ran")
+    }
+}
+print(early())
+try {
+    throw("handled by the right catch")
+} catch (err) {
+    print("Caught:", err)
+}

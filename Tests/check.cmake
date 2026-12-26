@@ -1,0 +1,27 @@
+# Runs one Nova test and compares its stdout with the expected file.
+get_filename_component(ext ${INPUT} EXT)
+get_filename_component(name ${INPUT} NAME_WE)
+if(ext STREQUAL ".in")   # REPL session: feed the file on stdin
+    execute_process(COMMAND ${NOVA} INPUT_FILE ${INPUT} OUTPUT_VARIABLE out ERROR_VARIABLE err RESULT_VARIABLE code)
+else()
+    execute_process(COMMAND ${NOVA} ${INPUT} OUTPUT_VARIABLE out ERROR_VARIABLE err RESULT_VARIABLE code)
+endif()
+file(READ ${EXPECTED} expected)
+string(REPLACE "\r" "" out "${out}")          # ignore Windows line endings
+string(REPLACE "\r" "" expected "${expected}")
+if(NOT out STREQUAL expected)
+    message(FATAL_ERROR "Output differs from ${EXPECTED}:\n${out}")
+endif()
+string(REPLACE ".expected" ".stderr" expected_err ${EXPECTED})   # optional stderr golden
+if(EXISTS ${expected_err})
+    file(READ ${expected_err} want_err)
+    string(REPLACE "\r" "" err "${err}")
+    if(NOT err STREQUAL want_err)
+        message(FATAL_ERROR "Stderr differs from ${expected_err}:\n${err}")
+    endif()
+endif()
+if(name MATCHES "^ERR" AND code EQUAL 0)
+    message(FATAL_ERROR "Expected a non-zero exit code")
+elseif(NOT name MATCHES "^ERR" AND NOT code EQUAL 0)
+    message(FATAL_ERROR "Exited with code ${code}")
+endif()

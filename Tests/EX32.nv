@@ -1,0 +1,21 @@
+# Regression tests for the council fixes
+var x = 0
+if (x) print("yes") else print("no")
+var a = {1, 2, 3}
+bunch_set(a, 0, 10)
+bunch_set(a, -1, 30)
+print(a)
+var big = 10000000000
+print(a[0:big], a[0:3:big])
+try { print(a[big]) } catch (e) { print(e) }
+var c = {1}
+bunch_push(c, c)
+print(c)
+number n = 5
+try { var n = "five" } catch (e) { print(e) }
+try {
+    try { throw("x") } catch (n) { print("unreachable") }
+} catch (e) { print(e) }
+loop (n = 0; n < 2; n = n + 1) {}
+print(n)
+print(9007199254740992)

@@ -1,0 +1,6 @@
+
+=== TEST 23: FUNCTIONS ===
+add(5, 3) = 8
+Hello, Nova
+factorial(5) = 120
+Fib(5)= 8

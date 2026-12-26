@@ -1,65 +1,66 @@
 #pragma once
+// Walks the AST once and emits stack-machine bytecode.
 #include "../AST.h"
 #include "BytecodeProgram.h"
-#include <vector>
-#include <stack>
-#include "../Environment.h" 
+#include <unordered_map>
 
 class BytecodeCompiler : public Visitor {
 public:
-    BytecodeCompiler();
-    BytecodeProgram compile(ProgramNode& program);
-    
-    void visitNumber(NumberNode& node) override;
-    void visitString(StringNode& node) override;
-    void visitBool(BoolNode& node) override;
-    void visitNull(NullNode& node) override;
-    void visitBinOp(BinOpNode& node) override;
-    void visitUnaryOp(UnaryOpNode& node) override;
-    void visitIdent(IdentNode& node) override;
-    void visitCall(CallNode& node) override;
-    void visitIndexAccess(IndexAccessNode& node) override;
-//    void visitMethodCall(MethodCallNode& node) override;
-    void visitSubpart(SubpartNode& node) override;
-    void visitProgram(ProgramNode& node) override;
-    void visitVarDecl(VarDeclNode& node) override;
-    void visitAssign(AssignNode& node) override;
-    void visitFunDecl(FunDeclNode& node) override;
-    void visitIf(IfNode& node) override;
-    void visitLoop(LoopNode& node) override;
-    void visitWhile(WhileNode& node) override;
-    void visitPrint(PrintNode& node) override;
-    void visitReturn(ReturnNode& node) override;
-    void visitTryCatch(TryCatchNode& node) override;
-    void visitThrow(ThrowNode& node) override;
-    void visitBreak(BreakNode& node) override;
-    void visitContinue(ContinueNode& node) override;
-    
+    // Compiles one program (a file, or one REPL entry) and appends it to program().
+    // Returns the address where its top-level code starts. Functions from earlier
+    // calls stay known, which is how the REPL remembers them between lines.
+    size_t compile(ProgramNode& program);
+    const BytecodeProgram& program() const { return prog_; }
+
+    void visitNumber(NumberNode&) override;
+    void visitString(StringNode&) override;
+    void visitBool(BoolNode&) override;
+    void visitNull(NullNode&) override;
+    void visitIdent(IdentNode&) override;
+    void visitBinOp(BinOpNode&) override;
+    void visitUnaryOp(UnaryOpNode&) override;
+    void visitCall(CallNode&) override;
+    void visitIndex(IndexNode&) override;
+    void visitSlice(SliceNode&) override;
+    void visitAssign(AssignNode&) override;
+    void visitProgram(ProgramNode&) override;
+    void visitVarDecl(VarDeclNode&) override;
+    void visitExprStmt(ExprStmtNode&) override;
+    void visitFunDecl(FunDeclNode&) override;
+    void visitIf(IfNode&) override;
+    void visitLoop(LoopNode&) override;
+    void visitPrint(PrintNode&) override;
+    void visitReturn(ReturnNode&) override;
+    void visitTryCatch(TryCatchNode&) override;
+    void visitThrow(ThrowNode&) override;
+    void visitBreak(BreakNode&) override;
+    void visitContinue(ContinueNode&) override;
+
 private:
-    BytecodeProgram program;
-    std::stack<size_t> break_stack;
-    std::stack<size_t> continue_stack;
-    std::stack<size_t> loop_start_stack;
-    std::vector<size_t> break_positions; 
-    std::vector<size_t> continue_positions;
-    std::unordered_map<std::string,size_t> functionAddresses;
-    std::unordered_map<std::string, std::vector<std::string>> functionParams;  
-    std::vector<std::shared_ptr<FunDeclNode>> functions;
-    int temp_counter=0;
-    
-    
-    void compileExpression(Node& node);
-    void compileStatement(Node& node);
-    void compileBlock(const NodeList& block);
-    void compileInitializerList(const NodeList& elements);
-    
-    void emitMethodCall(const std::string& method, const NodeList& args, const std::string& objectType);
-    void compileBunchOperation(const std::string& method, const NodeList& args);
-    void compileMapOperation(const std::string& method, const NodeList& args);
-    void compileStackOperation(const std::string& method, const NodeList& args);
-    void compileQueueOperation(const std::string& method, const NodeList& args);
-    void compileHeapOperation(const std::string& method, const NodeList& args);
-    void compileListOperation(const std::string& method, const NodeList& args);
-    void compileTreeOperation(const std::string& method, const NodeList& args);
-    void compileGraphOperation(const std::string& method, const NodeList& args);
+    struct LoopContext {
+        std::vector<size_t> breaks, continues;   // jumps to patch once the targets are known
+        int tryDepth;                            // try blocks open when the loop started
+    };
+
+    BytecodeProgram prog_;
+    std::unordered_map<std::string, uint16_t> functionIndex_;
+    std::unordered_map<std::string, uint16_t> stringConstants_;   // de-duplicates names and literals
+    std::vector<LoopContext> loops_;
+    int tryDepth_ = 0;
+    bool inFunction_ = false;
+    int line_ = 0;
+
+    [[noreturn]] void error(const std::string& msg) const;
+    void statement(Node& node);
+    void block(const NodeList& stmts);
+    void expression(Node& node) { node.accept(*this); }
+
+    void emit(OpCode op) { emitByte(static_cast<uint8_t>(op)); }
+    void emitByte(uint8_t b) { prog_.code.push_back(b); prog_.lines.push_back(line_); }
+    void emitU16(uint16_t v) { emitByte(v & 0xFF); emitByte(v >> 8); }
+    void emitConstant(const NovaValue& v) { emit(OpCode::CONST); emitU16(constant(v)); }
+    uint16_t constant(const NovaValue& v);
+    size_t emitJump(OpCode op, size_t target = 0);   // returns the position to patch
+    void patchJump(size_t at, size_t target);
+    size_t here() const { return prog_.code.size(); }
 };

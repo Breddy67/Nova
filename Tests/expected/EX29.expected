@@ -1,0 +1,9 @@
+=== TEST 29: RUNTIME ERRORS ARE CATCHABLE ===
+Caught: Division by zero
+Caught: index out of bounds
+Caught: Undefined variable: missing
+Caught: Cannot add number and bunch
+Caught: bottom reached | outer local
+outer done
+returned
+Caught: handled by the right catch

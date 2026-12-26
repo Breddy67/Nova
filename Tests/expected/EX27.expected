@@ -1,0 +1,7 @@
+=== TEST 27: STATIC AND DYNAMIC TYPING ===
+now a string
+[1, 2]
+Caught: Type mismatch: 'n' is number, got string
+5
+Caught: Type mismatch: 's' is string, got number
+3
